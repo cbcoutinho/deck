@@ -633,4 +633,50 @@ class CardServiceTest extends TestCase {
 		$this->assertNotNull($result->getDone());
 		$this->assertEquals(20, $result->getStackId());
 	}
+
+	public function testAssignDependentCard() {
+		$card = Card::fromParams([
+			'title' => 'Card title',
+			'stackId' => 234,
+			'dependentCards' => [44]
+		]);
+		$stack = Stack::fromParams([
+			'id' => 234,
+			'boardId' => 1337,
+		]);
+		$this->cardMapper->expects($this->once())->method('find')->willReturn($card);
+		$this->cardMapper->expects($this->once())->method('update')->willReturnCallback(function ($c) {
+			$c->setId(1);
+			return $c;
+		});
+		$this->stackMapper->expects($this->once())
+			->method('find')
+			->with(234)
+			->willReturn($stack);
+		$result = $this->cardService->assignDependentCard(42, 43);
+		$this->assertEquals([44, 43], $result->getDependentCards());
+	}
+
+	public function testRemoveDependentCard() {
+		$card = Card::fromParams([
+			'title' => 'Card title',
+			'stackId' => 234,
+			'dependentCards' => [44, 43]
+		]);
+		$stack = Stack::fromParams([
+			'id' => 234,
+			'boardId' => 1337,
+		]);
+		$this->cardMapper->expects($this->once())->method('find')->willReturn($card);
+		$this->cardMapper->expects($this->once())->method('update')->willReturnCallback(function ($c) {
+			$c->setId(1);
+			return $c;
+		});
+		$this->stackMapper->expects($this->once())
+			->method('find')
+			->with(234)
+			->willReturn($stack);
+		$result = $this->cardService->removeDependentCard(42, 43);
+		$this->assertEquals([44], $result->getDependentCards());
+	}
 }
